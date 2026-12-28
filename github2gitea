@@ -9,7 +9,7 @@ import re
 import requests
 import sys
 
-from github import Github, GithubException
+from github import Auth, Github, GithubException
 
 class G2GException(Exception):
     pass
@@ -63,17 +63,11 @@ class Github2Gitea(object):
         self.logger.debug('Entering gh_init')
 
         if 'github_token' in self.config:
-            if 'github_user' in self.config:
-                self.logger.info('Using user/pass login for GitHub')
-                self.gh = Github(
-                    self.config['github_user'],
-                    self.config['github_token']
-                )
-            else:
-                self.logger.info('Using token login for GitHub')
-                self.gh = Github(self.config['github_token'])
+            self.logger.info('Using token login for GitHub')
+            auth = Auth.Token(self.config['github_token'])
+            self.gh = Github(auth=auth)
         else:
-            raise G2GException('Missing credentials for GitHub login')
+            raise G2GException('Missing token for GitHub login')
 
     def gh_get_repolist(self):
         self.logger.debug('Entering gh_get_repolist')
@@ -212,7 +206,7 @@ class Github2Gitea(object):
             }
 
             if repo.private:
-                m['auth_username'] = self.config.get('github_username', '')
+                m['auth_username'] = self.config.get('github_user', '')
                 m['auth_password'] = self.config.get('github_token', '')
 
             jsonstring = json.dumps(m)
@@ -390,7 +384,7 @@ class Github2Gitea(object):
         if args.debug:
             loglevel = logging.DEBUG
         if args.quiet:
-            loglevel = logging.ERROR
+            loglevel = logging.WARNING
         if args.syslog:
             self.init_syslog()
         self.logger.setLevel(loglevel)
